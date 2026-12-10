@@ -332,6 +332,11 @@ Item {
           visible: root.days.length > 0 && root.days[0].isToday
                    && minutes >= root.windowStart && minutes <= root.windowEnd
 
+          // The panel is loaded once and kept, so this item lives for days.
+          // Read the clock whenever the grid is shown or its days change, and
+          // tick on the grid's visibility rather than the line's own: a line
+          // that fell outside the window would otherwise stop its own timer
+          // and never come back.
           property int minutes: 0
           function sync() {
             var now = new Date()
@@ -339,10 +344,17 @@ Item {
           }
           Component.onCompleted: sync()
 
+          Connections {
+            target: root
+            function onVisibleChanged() { if (root.visible) nowLine.sync() }
+            function onDaysChanged() { nowLine.sync() }
+          }
+
           Timer {
-            interval: 60000
+            interval: 30000
             repeat: true
-            running: nowLine.visible
+            running: root.visible
+            triggeredOnStart: true
             onTriggered: nowLine.sync()
           }
 
